@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0066cc">
+<link rel="apple-touch-icon" href="icon-192.png"> 
+
+
+<title>Microsoft Word</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Segoe UI', 'Noto Sans Arabic', sans-serif; background: #f5f5f5; }
+    
+    .ribbon-section { border-bottom: 1px solid #d0d0d0; display: flex; gap: 20px; align-items: center; padding: 8px 12px; }
+    
+    .editor-area {
+      outline: none;
+      padding: 72px 96px;
+      font-size: 11pt;
+      line-height: 1.15;
+      direction: rtl;
+      text-align: right;
+      min-height: 100%;
+      font-family: 'Calibri', 'Noto Sans Arabic', sans-serif;
+      color: #000;
+    }
+    .editor-area:empty::before {
+      content: 'ابدأ الكتابة هنا...';
+      color: #bfbfbf;
+      pointer-events: none;
+    }
+    
+    .toolbar-btn {
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px; cursor: pointer; border: 1px solid transparent;
+      background: transparent; color: #404040;
+      transition: all 0.1s;
+      font-size: 14px;
+    }
+    .toolbar-btn:hover { background: #e8e8e8; border-color: #d0d0d0; }
+    .toolbar-btn.active { background: #d9d9d9; border-color: #a6a6a6; }
+    .toolbar-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .toolbar-divider { width: 1px; height: 24px; background: #d0d0d0; margin: 0 3px; }
+    
+    .doc-page {
+      background: white;
+      box-shadow: 0 0 8px rgba(0,0,0,0.15);
+      max-width: 850px;
+      margin: 20px auto 40px;
+      min-height: 1100px;
+    }
+    
+    .sidebar-item {
+      padding: 8px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.1s;
+      border: 1px solid transparent;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-item:hover { background: #f0f0f0; }
+    .sidebar-item.active { background: #d9e8f5; border-color: #a4c2f4; color: #0066cc; }
+    
+    .tooltip {
+      position: absolute;
+      background: #404040;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 9999;
+      bottom: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .toolbar-group {
+      display: flex;
+      gap: 0;
+      border-right: 1px solid #d0d0d0;
+      padding-right: 8px;
+    }
+    
+    .dropdown-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      height: 32px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+      color: #404040;
+      font-family: 'Segoe UI', 'Noto Sans Arabic', sans-serif;
+      transition: all 0.1s;
+    }
+    .dropdown-btn:hover { background: #e8e8e8; border-color: #d0d0d0; }
+    .dropdown-btn i { width: 16px; height: 16px; }
+    .dropdown-arrow { width: 8px; height: 8px; }
+    
+    .dropdown-menu {
+      position: absolute; top: 100%; left: 0;
+      background: white; border: 1px solid #bfbfbf;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      border-radius: 3px;
+      z-index: 1000;
+      min-width: 160px;
+      margin-top: 2px;
+    }
+    .dropdown-item {
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #000;
+      transition: background 0.1s;
+    }
+    .dropdown-item:hover { background: #f0f0f0; }
+    .dropdown-item:first-child { border-radius: 2px 2px 0 0; }
+    .dropdown-item:last-child { border-radius: 0 0 2px 2px; }
+    
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #404040; color: white; padding: 12px 16px;
+      border-radius: 3px; font-size: 13px; z-index: 1000;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    .status-bar { font-size: 11px; color: #595959; padding: 4px 12px; border-top: 1px solid #d0d0d0; display: flex; gap: 20px; background: #f5f5f5; }
+    
+    .confirm-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 999;
+    }
+    .confirm-box {
+      background: white; border-radius: 3px; padding: 20px; max-width: 360px; width: 90%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2); border: 1px solid #d0d0d0;
+    }
+    .confirm-box p { margin: 0 0 16px 0; font-size: 13px; color: #000; }
+    .confirm-btn {
+      padding: 6px 16px; border: 1px solid #d0d0d0; border-radius: 3px;
+      background: #f5f5f5; cursor: pointer; font-size: 13px; color: #000;
+      transition: all 0.1s;
+    }
+    .confirm-btn:hover { background: #e8e8e8; border-color: #a6a6a6; }
+    .confirm-btn.primary { background: #0066cc; color: white; border-color: #0052a3; }
+    .confirm-btn.primary:hover { background: #0052a3; }
+    
+    #ribbon { background: white; border-bottom: 1px solid #d0d0d0; }
+    
+    .main-wrapper { display: flex; height: 100%; flex-direction: column; }
+    .content-area { display: flex; flex: 1; overflow: hidden; }
+    
+    .tab-bar { display: flex; border-bottom: 2px solid #d0d0d0; background: white; padding: 0 12px; gap: 20px; }
+    .tab-item { padding: 10px 16px; cursor: pointer; border: none; background: transparent; font-size: 13px; color: #404040; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.1s; }
+    .tab-item:hover { background: #f5f5f5; }
+    .tab-item.active { color: #0066cc; border-bottom-color: #0066cc; background: #fafafa; }
+    
+    .ribbon-content { display: none; }
+    .ribbon-content.active { display: flex; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="main-wrapper bg-gray-50"><!-- Top Bar with File Menu -->
+   <header class="bg-white border-b border-gray-300 px-0 py-0 flex items-center justify-between flex-shrink-0" style="height: 52px;">
+    <div class="flex items-center gap-0"><button id="file-menu-btn" class="w-16 h-12 bg-blue-700 text-white text-sm font-bold flex items-center justify-center hover:bg-blue-800 transition-all" style="font-size: 10px; letter-spacing: 0.5px;"> ملف </button>
+     <div class="px-3 flex items-center gap-6" style="height: 52px;"><button onclick="createNewDoc()" class="toolbar-btn" title="مستند جديد"><i data-lucide="file-plus"></i></button> <button onclick="saveCurrentDoc()" class="toolbar-btn" title="حفظ"><i data-lucide="save"></i></button> <button onclick="printDoc()" class="toolbar-btn" title="طباعة"><i data-lucide="printer"></i></button> <button onclick="exportDoc()" class="toolbar-btn" title="تنزيل"><i data-lucide="download"></i></button>
+     </div>
+    </div>
+    <h1 id="app-title" class="text-center flex-1 font-semibold text-gray-800" style="font-size: 13px;">Microsoft Word</h1>
+    <div class="w-32"></div>
+   </header><!-- Version History Bar -->
+   <div class="bg-gray-50 border-b border-gray-300 px-3 py-2 flex items-center gap-2 flex-shrink-0"><button onclick="goToPreviousVersion()" class="toolbar-btn" id="prev-version-btn" title="الإصدار السابق"><i data-lucide="arrow-left"></i></button> <button onclick="showVersionHistory()" class="toolbar-btn" title="سجل الإصدارات"><i data-lucide="history"></i></button> <button onclick="goToNextVersion()" class="toolbar-btn" id="next-version-btn" title="الإصدار التالي"><i data-lucide="arrow-right"></i></button>
+    <div class="flex-1"></div><span id="version-info" class="text-xs text-gray-600">الإصدار الحالي</span>
+   </div><!-- File Menu Dropdown -->
+   <div id="file-menu" class="dropdown-menu" style="display: none; position: fixed; top: 52px; left: 0; width: 200px;">
+    <div class="dropdown-item" onclick="createNewDoc(); closeFileMenu()">
+     مستند جديد
+    </div>
+    <div class="dropdown-item" onclick="saveCurrentDoc(); closeFileMenu()">
+     حفظ
+    </div>
+    <div class="dropdown-item" onclick="exportDoc(); closeFileMenu()">
+     تنزيل
+    </div>
+    <div style="border-bottom: 1px solid #e0e0e0; margin: 4px 0;"></div>
+    <div class="dropdown-item" onclick="printDoc(); closeFileMenu()">
+     طباعة
+    </div>
+   </div><!-- Ribbon Toolbar -->
+   <div id="ribbon" class="border-b border-gray-300 bg-white overflow-x-auto"><!-- Tab Navigation -->
+    <div class="tab-bar">
+     <button class="tab-item active" onclick="switchTab('home')">الرئيسية</button> <button class="tab-item" onclick="switchTab('insert')">إدراج</button> <button class="tab-item" onclick="switchTab('design')">التصميم</button> <button class="tab-item" onclick="switchTab('layout')">تخطيط الصفحة</button> <button class="tab-item" onclick="switchTab('references')">المراجع</button> <button class="tab-item" onclick="switchTab('review')">التدقيق</button>
+    </div><!-- Home Tab -->
+    <div id="ribbon-home" class="ribbon-content active">
+     <div class="flex items-center gap-1 p-2 flex-wrap"><!-- Clipboard -->
+      <div class="toolbar-group"><button onclick="execCmd('paste')" class="toolbar-btn" title="لصق"><i data-lucide="clipboard-paste"></i></button>
+      </div><!-- Font -->
+      <div class="toolbar-group"><select id="fontFamily" onchange="applyFont(this.value)" class="h-7 px-2 border border-gray-300 rounded-sm text-xs" style="font-size: 12px;"> <option value="Calibri">Calibri</option> <option value="Arial">Arial</option> <option value="Times New Roman">Times New Roman</option> <option value="Courier New">Courier New</option> <option value="Georgia">Georgia</option> </select> <select id="fontSize" onchange="applyFontSize(this.value)" class="h-7 px-2 border border-gray-300 rounded-sm text-xs w-14" style="font-size: 12px;"> <option value="8">8</option> <option value="10">10</option> <option value="11" selected>11</option> <option value="12">12</option> <option value="14">14</option> <option value="16">16</option> <option value="18">18</option> <option value="20">20</option> <option value="22">22</option> <option value="24">24</option> <option value="26">26</option> <option value="28">28</option> <option value="36">36</option> <option value="48">48</option> </select>
+      </div><!-- Text Formatting -->
+      <div class="toolbar-group"><button onclick="execCmd('bold')" class="toolbar-btn" id="btn-bold" title="غامق (Ctrl+B)"><i data-lucide="bold"></i></button> <button onclick="execCmd('italic')" class="toolbar-btn" id="btn-italic" title="مائل (Ctrl+I)"><i data-lucide="italic"></i></button> <button onclick="execCmd('underline')" class="toolbar-btn" id="btn-underline" title="تسطير (Ctrl+U)"><i data-lucide="underline"></i></button> <button onclick="execCmd('strikeThrough')" class="toolbar-btn" id="btn-strike" title="يتوسطه خط"><i data-lucide="strikethrough"></i></button>
+      </div><!-- Color -->
+      <div class="toolbar-group"><label class="toolbar-btn relative" title="لون النص"> <i data-lucide="palette"></i> <input type="color" value="#000000" onchange="applyColor(this.value)" class="absolute inset-0 opacity-0 cursor-pointer"> </label> <label class="toolbar-btn relative" title="لون التمييز"> <i data-lucide="highlighter"></i> <input type="color" value="#ffff00" onchange="applyHighlight(this.value)" class="absolute inset-0 opacity-0 cursor-pointer"> </label>
+      </div><!-- Alignment -->
+      <div class="toolbar-group"><button onclick="execCmd('justifyRight')" class="toolbar-btn" title="محاذاة يمين"><i data-lucide="align-right"></i></button> <button onclick="execCmd('justifyCenter')" class="toolbar-btn" title="توسيط"><i data-lucide="align-center"></i></button> <button onclick="execCmd('justifyLeft')" class="toolbar-btn" title="محاذاة يسار"><i data-lucide="align-left"></i></button> <button onclick="execCmd('justifyFull')" class="toolbar-btn" title="ضبط"><i data-lucide="align-justify"></i></button>
+      </div><!-- Lists & Indent -->
+      <div class="toolbar-group"><button onclick="execCmd('insertUnorderedList')" class="toolbar-btn" title="قائمة نقطية"><i data-lucide="list"></i></button> <button onclick="execCmd('insertOrderedList')" class="toolbar-btn" title="قائمة مرقمة"><i data-lucide="list-ordered"></i></button> <button onclick="execCmd('indent')" class="toolbar-btn" title="زيادة المسافة"><i data-lucide="indent"></i></button> <button onclick="execCmd('outdent')" class="toolbar-btn" title="تقليل المسافة"><i data-lucide="outdent"></i></button>
+      </div><!-- Undo/Redo -->
+      <div class="toolbar-group"><button onclick="execCmd('undo')" class="toolbar-btn" title="تراجع (Ctrl+Z)"><i data-lucide="undo"></i></button> <button onclick="execCmd('redo')" class="toolbar-btn" title="إعادة (Ctrl+Y)"><i data-lucide="redo"></i></button>
+      </div><!-- Heading -->
+      <div class="toolbar-group"><button id="heading-btn" class="dropdown-btn" style="position: relative;"> <span>نمط</span>
+        <svg class="dropdown-arrow" viewbox="0 0 8 8" fill="currentColor">
+         <path d="M1 2l3 3 3-3" />
+        </svg></button>
+       <div class="dropdown-menu" id="heading-menu" style="display: none; width: 120px;">
+        <div class="dropdown-item" onclick="applyHeading('p')">
+         نص عادي
+        </div>
+        <div class="dropdown-item" onclick="applyHeading('h1')">
+         عنوان 1
+        </div>
+        <div class="dropdown-item" onclick="applyHeading('h2')">
+         عنوان 2
+        </div>
+        <div class="dropdown-item" onclick="applyHeading('h3')">
+         عنوان 3
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Insert Tab -->
+    <div id="ribbon-insert" class="ribbon-content">
+     <div class="flex items-center gap-1 p-2 flex-wrap">
+      <div class="toolbar-group"><button onclick="insertLink()" class="toolbar-btn" title="رابط"><i data-lucide="link"></i></button> <button onclick="insertTable()" class="toolbar-btn" title="جدول"><i data-lucide="table-2"></i></button> <button onclick="insertHR()" class="toolbar-btn" title="خط فاصل"><i data-lucide="minus"></i></button>
+      </div>
+      <div class="toolbar-group"><button onclick="insertPageBreak()" class="toolbar-btn" title="فاصل صفحة"><i data-lucide="hard-drive"></i></button> <button onclick="insertDate()" class="toolbar-btn" title="إدراج التاريخ"><i data-lucide="calendar"></i></button> <button onclick="insertTime()" class="toolbar-btn" title="إدراج الوقت"><i data-lucide="clock"></i></button>
+      </div>
+     </div>
+    </div><!-- Design Tab -->
+    <div id="ribbon-design" class="ribbon-content">
+     <div class="flex items-center gap-1 p-2 flex-wrap">
+      <div class="toolbar-group"><button onclick="applyTheme('light')" class="toolbar-btn" title="مظهر فاتح"><i data-lucide="sun"></i></button> <button onclick="applyTheme('dark')" class="toolbar-btn" title="مظهر غامق"><i data-lucide="moon"></i></button> <button onclick="applyTheme('blue')" class="toolbar-btn" title="أزرق"><i data-lucide="palette"></i></button>
+      </div>
+      <div class="toolbar-group"><label class="toolbar-btn relative" title="لون الخلفية"> <i data-lucide="paint-bucket"></i> <input type="color" value="#ffffff" onchange="applyPageBg(this.value)" class="absolute inset-0 opacity-0 cursor-pointer"> </label>
+      </div>
+     </div>
+    </div><!-- Layout Tab -->
+    <div id="ribbon-layout" class="ribbon-content">
+     <div class="flex items-center gap-1 p-2 flex-wrap">
+      <div class="toolbar-group"><button onclick="setMargin('narrow')" class="toolbar-btn" title="هوامش ضيقة">ضيق</button> <button onclick="setMargin('normal')" class="toolbar-btn" title="هوامش عادية">عادي</button> <button onclick="setMargin('wide')" class="toolbar-btn" title="هوامش واسعة">واسع</button>
+      </div>
+      <div class="toolbar-group"><button onclick="setOrientation('portrait')" class="toolbar-btn" title="عمودي"><i data-lucide="layout-list"></i></button> <button onclick="setOrientation('landscape')" class="toolbar-btn" title="أفقي"><i data-lucide="layout-grid"></i></button>
+      </div>
+     </div>
+    </div><!-- References Tab -->
+    <div id="ribbon-references" class="ribbon-content">
+     <div class="flex items-center gap-1 p-2 flex-wrap">
+      <div class="toolbar-group"><button onclick="insertFootnote()" class="toolbar-btn" title="حاشية"><i data-lucide="arrow-down"></i></button> <button onclick="insertEndnote()" class="toolbar-btn" title="تذييل"><i data-lucide="arrow-up"></i></button>
+      </div>
+     </div>
+    </div><!-- Review Tab -->
+    <div id="ribbon-review" class="ribbon-content">
+     <div class="flex items-center gap-1 p-2 flex-wrap">
+      <div class="toolbar-group"><button onclick="toggleSpellCheck()" class="toolbar-btn" title="فحص إملائي"><i data-lucide="check-circle"></i></button> <button onclick="findReplace()" class="toolbar-btn" title="بحث واستبدال"><i data-lucide="search"></i></button>
+      </div>
+     </div>
+    </div>
+   </div><!-- Main Content -->
+   <div class="content-area"><!-- Sidebar -->
+    <aside id="sidebar" class="w-56 bg-white border-l border-gray-300 p-3 overflow-y-auto flex-shrink-0 flex flex-col">
+     <div class="flex items-center justify-between mb-3"><span class="text-xs font-bold text-gray-700 uppercase">المستندات</span> <button onclick="createNewDoc()" class="text-blue-600 hover:text-blue-700 transition-colors"> <i data-lucide="plus" style="width:16px;height:16px"></i> </button>
+     </div>
+     <div id="doc-list" class="flex-1 space-y-0.5 overflow-y-auto"></div>
+    </aside><!-- Editor -->
+    <main class="flex-1 overflow-y-auto bg-gray-100 p-6" style="background: linear-gradient(to bottom, #f5f5f5 0%, #f5f5f5 100%);">
+     <div class="doc-page">
+      <div id="editor" class="editor-area" contenteditable="true" spellcheck="true"></div>
+     </div>
+    </main>
+   </div><!-- Status Bar -->
+   <div class="status-bar bg-white flex-shrink-0"><span id="page-count">صفحة 1</span> <span id="word-count">0 كلمة</span> <span id="char-count">0 حرف</span> <span id="save-status" style="margin-left: auto;">جاهز</span>
+   </div>
+  </div><!-- Confirm Dialog -->
+  <div id="confirm-dialog" class="confirm-overlay" style="display:none">
+   <div class="confirm-box">
+    <p id="confirm-msg"></p>
+    <div class="flex gap-2 justify-end"><button id="confirm-cancel" class="confirm-btn">إلغاء</button> <button id="confirm-ok" class="confirm-btn primary">تأكيد</button>
+    </div>
+   </div>
+  </div><!-- Version History Dialog -->
+  <div id="version-dialog" class="confirm-overlay" style="display:none">
+   <div class="confirm-box" style="max-width: 500px;">
+    <p style="margin: 0 0 12px 0; font-size: 14px; font-weight: bold;">سجل الإصدارات</p>
+    <div id="version-list" style="max-height: 400px; overflow-y: auto; border: 1px solid #d0d0d0; border-radius: 3px; margin-bottom: 12px;"></div>
+    <div class="flex gap-2 justify-end"><button onclick="closeVersionDialog()" class="confirm-btn">إغلاق</button>
+    </div>
+   </div>
+  </div><!-- Link Dialog -->
+  <div id="link-dialog" class="confirm-overlay" style="display:none">
+   <div class="confirm-box">
+    <p style="margin: 0 0 12px 0; font-size: 13px;">أدخل الرابط:</p><input id="link-url" type="url" placeholder="https://example.com" class="w-full px-3 py-2 border border-gray-300 rounded-sm mb-4 text-sm" dir="ltr" style="font-size: 12px;">
+    <div class="flex gap-2 justify-end"><button onclick="closeLinkDialog()" class="confirm-btn">إلغاء</button> <button onclick="confirmLink()" class="confirm-btn primary">إدراج</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    let documents = [];
+    let currentDocId = null;
+    let autoSaveTimer = null;
+    let versionHistories = {};
+    let currentVersionIndex = -1;
+
+    const defaultConfig = {
+      app_title: 'Microsoft Word',
+      background_color: '#f5f5f5',
+      surface_color: '#ffffff',
+      text_color: '#000000',
+      primary_action: '#0066cc',
+      secondary_action: '#595959',
+      font_family: 'Calibri',
+      font_size: 11
+    };
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        const title = config.app_title || defaultConfig.app_title;
+        document.getElementById('app-title').textContent = title;
+        document.body.style.background = config.background_color || defaultConfig.background_color;
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.primary_action || defaultConfig.primary_action, set: (v) => { config.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); } },
+          { get: () => config.secondary_action || defaultConfig.secondary_action, set: (v) => { config.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); } }
+        ],
+        borderables: [],
+        fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+        fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title]
+      ])
+    });
+
+    const dataHandler = {
+      onDataChanged(data) {
+        documents = data;
+        renderDocList();
+        if (!currentDocId && documents.length > 0) {
+          loadDoc(documents[0].__backendId);
+        }
+        if (currentDocId) {
+          const doc = documents.find(d => d.__backendId === currentDocId);
+          if (!doc) { currentDocId = null; document.getElementById('editor').innerHTML = ''; }
+        }
+        updateStatus();
+      }
+    };
+
+    (async () => {
+      const r = await window.dataSdk.init(dataHandler);
+      if (!r.isOk) console.error('Data SDK init failed');
+    })();
+
+    document.getElementById('file-menu-btn').addEventListener('click', (e) => {
+      const menu = document.getElementById('file-menu');
+      menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+      menu.style.flexDirection = 'column';
+    });
+
+    function closeFileMenu() {
+      document.getElementById('file-menu').style.display = 'none';
+    }
+
+    document.getElementById('heading-btn').addEventListener('click', (e) => {
+      const menu = document.getElementById('heading-menu');
+      menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    });
+
+    function execCmd(cmd, val) {
+      document.execCommand(cmd, false, val || null);
+      document.getElementById('editor').focus();
+      scheduleAutoSave();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.ribbon-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('ribbon-' + tabName).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function applyTheme(theme) {
+      const editor = document.getElementById('editor');
+      const docPage = document.querySelector('.doc-page');
+      if (theme === 'light') {
+        docPage.style.background = '#ffffff';
+        editor.style.color = '#000000';
+      } else if (theme === 'dark') {
+        docPage.style.background = '#2d2d2d';
+        editor.style.color = '#ffffff';
+      } else if (theme === 'blue') {
+        docPage.style.background = '#e3f2fd';
+        editor.style.color = '#1a237e';
+      }
+    }
+
+    function applyPageBg(color) {
+      document.querySelector('.doc-page').style.background = color;
+    }
+
+    function setMargin(type) {
+      const editor = document.getElementById('editor');
+      if (type === 'narrow') {
+        editor.style.padding = '36px 48px';
+      } else if (type === 'normal') {
+        editor.style.padding = '72px 96px';
+      } else if (type === 'wide') {
+        editor.style.padding = '72px 144px';
+      }
+    }
+
+    function setOrientation(orientation) {
+      const docPage = document.querySelector('.doc-page');
+      if (orientation === 'landscape') {
+        docPage.style.maxWidth = '1000px';
+      } else {
+        docPage.style.maxWidth = '850px';
+      }
+    }
+
+    function insertPageBreak() {
+      execCmd('insertHTML', '<div style="page-break-after: always; height: 20px;"></div>');
+    }
+
+    function insertDate() {
+      const date = new Date().toLocaleDateString('ar-SA');
+      execCmd('insertText', date);
+    }
+
+    function insertTime() {
+      const time = new Date().toLocaleTimeString('ar-SA');
+      execCmd('insertText', time);
+    }
+
+    function insertFootnote() {
+      const html = '<sup style="color: #0066cc; cursor: pointer;">[١]</sup><div style="border-top: 1px solid #d0d0d0; margin-top: 12px; padding-top: 8px; font-size: 9pt;"><sup>[١]</sup> أضف الملاحظة هنا</div>';
+      execCmd('insertHTML', html);
+    }
+
+    function insertEndnote() {
+      const html = '<sup style="color: #0066cc; cursor: pointer;">[*]</sup>';
+      execCmd('insertHTML', html);
+    }
+
+    function toggleSpellCheck() {
+      const editor = document.getElementById('editor');
+      editor.spellcheck = !editor.spellcheck;
+      showToast(editor.spellcheck ? 'تفعيل الفحص الإملائي' : 'تعطيل الفحص الإملائي');
+    }
+
+    function findReplace() {
+      const find = prompt('ابحث عن:');
+      if (!find) return;
+      const replace = prompt('استبدل بـ:');
+      const editor = document.getElementById('editor');
+      const regex = new RegExp(find, 'g');
+      editor.innerHTML = editor.innerHTML.replace(regex, replace || '');
+      showToast('تم الاستبدال بنجاح');
+    }
+
+    function applyFont(font) { execCmd('fontName', font); }
+    function applyFontSize(size) {
+      execCmd('fontSize', '7');
+      const fonts = document.getElementById('editor').querySelectorAll('font[size="7"]');
+      fonts.forEach(f => {
+        const span = document.createElement('span');
+        span.style.fontSize = size + 'pt';
+        span.innerHTML = f.innerHTML;
+        f.replaceWith(span);
+      });
+    }
+    function applyColor(c) { execCmd('foreColor', c); }
+    function applyHighlight(c) { execCmd('hiliteColor', c); }
+    function applyHeading(tag) {
+      if (tag) execCmd('formatBlock', tag);
+      document.getElementById('heading-menu').style.display = 'none';
+    }
+
+    function insertHR() {
+      execCmd('insertHorizontalRule');
+    }
+
+    function insertLink() {
+      document.getElementById('link-dialog').style.display = 'flex';
+      document.getElementById('link-url').value = '';
+      document.getElementById('link-url').focus();
+    }
+    function closeLinkDialog() { document.getElementById('link-dialog').style.display = 'none'; }
+    function confirmLink() {
+      const url = document.getElementById('link-url').value;
+      if (url) execCmd('createLink', url);
+      closeLinkDialog();
+    }
+
+    function insertTable() {
+      const html = '<table style="border-collapse:collapse;width:100%;margin:12px 0"><tr><td style="border:1px solid #d0d0d0;padding:8px;">‎</td><td style="border:1px solid #d0d0d0;padding:8px;">‎</td><td style="border:1px solid #d0d0d0;padding:8px;">‎</td></tr><tr><td style="border:1px solid #d0d0d0;padding:8px;">‎</td><td style="border:1px solid #d0d0d0;padding:8px;">‎</td><td style="border:1px solid #d0d0d0;padding:8px;">‎</td></tr></table><p></p>';
+      execCmd('insertHTML', html);
+    }
+
+    async function createNewDoc() {
+      if (documents.length >= 999) {
+        showToast('تم الوصول للحد الأقصى (999 مستند)');
+        return;
+      }
+      const now = new Date().toISOString();
+      const result = await window.dataSdk.create({
+        title: 'مستند جديد',
+        content: '',
+        created_at: now,
+        updated_at: now
+      });
+      if (result.isOk) {
+        showToast('تم إنشاء مستند جديد');
+      }
+    }
+
+    function loadDoc(id) {
+      if (currentDocId && currentDocId !== id) {
+        saveCurrentDocSilent();
+      }
+      currentDocId = id;
+      const doc = documents.find(d => d.__backendId === id);
+      if (doc) {
+        document.getElementById('editor').innerHTML = doc.content || '';
+        if (!versionHistories[id]) {
+          versionHistories[id] = [];
+        }
+        currentVersionIndex = versionHistories[id].length - 1;
+      }
+      renderDocList();
+      updateCounts();
+      updateVersionButtons();
+    }
+
+    async function saveCurrentDoc() {
+      if (!currentDocId) { showToast('لا يوجد مستند مفتوح'); return; }
+      const doc = documents.find(d => d.__backendId === currentDocId);
+      if (!doc) return;
+      const content = document.getElementById('editor').innerHTML;
+      const title = extractTitle(content);
+      const updated = { ...doc, content, title, updated_at: new Date().toISOString() };
+      const r = await window.dataSdk.update(updated);
+      if (r.isOk) {
+        saveVersion();
+        document.getElementById('save-status').textContent = 'تم الحفظ ✓';
+        showToast('تم الحفظ بنجاح');
+      }
+    }
+
+    function saveVersion() {
+      if (!currentDocId) return;
+      const doc = documents.find(d => d.__backendId === currentDocId);
+      if (!doc) return;
+      
+      if (!versionHistories[currentDocId]) {
+        versionHistories[currentDocId] = [];
+      }
+      
+      const version = {
+        timestamp: new Date().toISOString(),
+        content: document.getElementById('editor').innerHTML,
+        title: doc.title
+      };
+      
+      versionHistories[currentDocId].push(version);
+      currentVersionIndex = versionHistories[currentDocId].length - 1;
+      updateVersionButtons();
+    }
+
+    async function saveCurrentDocSilent() {
+      if (!currentDocId) return;
+      const doc = documents.find(d => d.__backendId === currentDocId);
+      if (!doc) return;
+      const content = document.getElementById('editor').innerHTML;
+      const title = extractTitle(content);
+      await window.dataSdk.update({ ...doc, content, title, updated_at: new Date().toISOString() });
+    }
+
+    function extractTitle(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      const text = tmp.textContent.trim();
+      return text.substring(0, 40) || 'مستند جديد';
+    }
+
+    function scheduleAutoSave() {
+      document.getElementById('save-status').textContent = 'جاري الحفظ...';
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => saveCurrentDocSilent(), 3000);
+      updateCounts();
+    }
+
+    async function deleteDoc(id) {
+      showConfirm('هل تريد حذف هذا المستند؟', async () => {
+        const doc = documents.find(d => d.__backendId === id);
+        if (doc) {
+          const r = await window.dataSdk.delete(doc);
+          if (r.isOk) {
+            if (currentDocId === id) {
+              currentDocId = null;
+              document.getElementById('editor').innerHTML = '';
+            }
+            showToast('تم الحذف بنجاح');
+          }
+        }
+      });
+    }
+
+    function exportDoc() {
+      const content = document.getElementById('editor').innerHTML;
+      const blob = new Blob([`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Calibri,sans-serif;padding:72px 96px;line-height:1.15;}</style></head><body>${content}</body></html>`], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'document.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function printDoc() {
+      const content = document.getElementById('editor').innerHTML;
+      const w = window.open('', '_blank');
+      w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Calibri,sans-serif;padding:72px 96px;line-height:1.15;}@media print{body{padding:40px;}}</style></head><body>${content}</body></html>`);
+      w.document.close();
+      w.print();
+    }
+
+    function renderDocList() {
+      const container = document.getElementById('doc-list');
+      const sorted = [...documents].sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+      
+      const existingMap = new Map([...container.children].map(el => [el.dataset.id, el]));
+      const newIds = new Set(sorted.map(d => d.__backendId));
+
+      existingMap.forEach((el, id) => { if (!newIds.has(id)) el.remove(); });
+
+      sorted.forEach((doc, i) => {
+        let el = container.querySelector(`[data-id="${doc.__backendId}"]`);
+        if (!el) {
+          el = document.createElement('div');
+          el.dataset.id = doc.__backendId;
+          el.className = 'sidebar-item flex items-center justify-between group';
+          el.innerHTML = `<span class="text-sm truncate flex-1 doc-title"></span><button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 del-btn" style="flex-shrink:0"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>`;
+          el.querySelector('.doc-title').addEventListener('click', () => loadDoc(doc.__backendId));
+          el.querySelector('.del-btn').addEventListener('click', (e) => { e.stopPropagation(); deleteDoc(doc.__backendId); });
+          container.appendChild(el);
+          lucide.createIcons();
+        }
+        el.querySelector('.doc-title').textContent = doc.title || 'مستند جديد';
+        el.classList.toggle('active', doc.__backendId === currentDocId);
+        if (container.children[i] !== el) container.insertBefore(el, container.children[i]);
+      });
+    }
+
+    function updateCounts() {
+      const text = document.getElementById('editor').textContent || '';
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      const chars = text.length;
+      const pages = Math.ceil((document.getElementById('editor').innerHTML.length) / 3500) || 1;
+      document.getElementById('word-count').textContent = `${words} كلمة`;
+      document.getElementById('char-count').textContent = `${chars} حرف`;
+      document.getElementById('page-count').textContent = `صفحة ${pages}`;
+    }
+
+    function updateStatus() {
+      document.getElementById('save-status').textContent = currentDocId ? 'جاهز' : '';
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2500);
+    }
+
+    function showConfirm(msg, onOk) {
+      const d = document.getElementById('confirm-dialog');
+      document.getElementById('confirm-msg').textContent = msg;
+      d.style.display = 'flex';
+      const ok = document.getElementById('confirm-ok');
+      const cancel = document.getElementById('confirm-cancel');
+      const close = () => { d.style.display = 'none'; ok.onclick = null; cancel.onclick = null; };
+      ok.onclick = () => { close(); onOk(); };
+      cancel.onclick = close;
+    }
+
+    function goToPreviousVersion() {
+      if (!currentDocId || !versionHistories[currentDocId]) return;
+      const versions = versionHistories[currentDocId];
+      if (currentVersionIndex <= 0) { showToast('لا توجد إصدارات سابقة'); return; }
+      currentVersionIndex--;
+      document.getElementById('editor').innerHTML = versions[currentVersionIndex].content;
+      updateVersionButtons();
+      updateCounts();
+      showToast(`عرض الإصدار: ${new Date(versions[currentVersionIndex].timestamp).toLocaleString('ar-SA')}`);
+    }
+
+    function goToNextVersion() {
+      if (!currentDocId || !versionHistories[currentDocId]) return;
+      const versions = versionHistories[currentDocId];
+      if (currentVersionIndex >= versions.length - 1) { showToast('أنت في أحدث إصدار'); return; }
+      currentVersionIndex++;
+      document.getElementById('editor').innerHTML = versions[currentVersionIndex].content;
+      updateVersionButtons();
+      updateCounts();
+      showToast(`عرض الإصدار: ${new Date(versions[currentVersionIndex].timestamp).toLocaleString('ar-SA')}`);
+    }
+
+    function showVersionHistory() {
+      if (!currentDocId || !versionHistories[currentDocId]) { showToast('لا توجد إصدارات محفوظة'); return; }
+      const versions = versionHistories[currentDocId];
+      const list = document.getElementById('version-list');
+      list.innerHTML = '';
+      versions.forEach((v, i) => {
+        const item = document.createElement('div');
+        item.style.cssText = 'padding:10px;border-bottom:1px solid #e0e0e0;cursor:pointer;transition:background 0.1s;';
+        const date = new Date(v.timestamp).toLocaleString('ar-SA');
+        item.textContent = `الإصدار ${i + 1} - ${date}`;
+        item.onmouseover = () => item.style.background = '#f0f0f0';
+        item.onmouseout = () => item.style.background = 'transparent';
+        item.onclick = () => {
+          currentVersionIndex = i;
+          document.getElementById('editor').innerHTML = v.content;
+          updateVersionButtons();
+          updateCounts();
+          closeVersionDialog();
+          showToast(`تم استرجاع الإصدار ${i + 1}`);
+        };
+        list.appendChild(item);
+      });
+      document.getElementById('version-dialog').style.display = 'flex';
+    }
+
+    function closeVersionDialog() {
+      document.getElementById('version-dialog').style.display = 'none';
+    }
+
+    function updateVersionButtons() {
+      if (!currentDocId || !versionHistories[currentDocId]) return;
+      const versions = versionHistories[currentDocId];
+      const prevBtn = document.getElementById('prev-version-btn');
+      const nextBtn = document.getElementById('next-version-btn');
+      const versionInfo = document.getElementById('version-info');
+      
+      prevBtn.disabled = currentVersionIndex <= 0;
+      nextBtn.disabled = currentVersionIndex >= versions.length - 1;
+      
+      if (currentVersionIndex >= 0 && currentVersionIndex < versions.length) {
+        const date = new Date(versions[currentVersionIndex].timestamp).toLocaleString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+        versionInfo.textContent = `الإصدار ${currentVersionIndex + 1} / ${versions.length} - ${date}`;
+      }
+      
+      prevBtn.style.opacity = prevBtn.disabled ? '0.5' : '1';
+      nextBtn.style.opacity = nextBtn.disabled ? '0.5' : '1';
+    }
+
+    document.getElementById('editor').addEventListener('input', scheduleAutoSave);
+    document.getElementById('editor').addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 's') { e.preventDefault(); saveCurrentDoc(); }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#file-menu-btn') && !e.target.closest('#file-menu')) {
+        closeFileMenu();
+      }
+      if (!e.target.closest('#heading-btn') && !e.target.closest('#heading-menu')) {
+        document.getElementById('heading-menu').style.display = 'none';
+      }
+    });
+
+    lucide.createIcons();
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js');
+  });
+}
+
+let deferredPrompt;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+
+  deferredPrompt = e;
+
+  const installBtn = document.createElement('button');
+
+  installBtn.innerText = 'تثبيت التطبيق';
+
+  installBtn.style.position = 'fixed';
+  installBtn.style.bottom = '20px';
+  installBtn.style.left = '20px';
+  installBtn.style.padding = '12px 18px';
+  installBtn.style.background = '#0066cc';
+  installBtn.style.color = 'white';
+  installBtn.style.border = 'none';
+  installBtn.style.borderRadius = '10px';
+  installBtn.style.cursor = 'pointer';
+  installBtn.style.zIndex = '99999';
+
+  document.body.appendChild(installBtn);
+
+  installBtn.addEventListener('click', async () => {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+  });
+});
+</script>
+
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9fc51f47d5e22c3c',t:'MTc3ODg3OTM1MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
